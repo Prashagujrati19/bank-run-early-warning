@@ -1,0 +1,275 @@
+\documentclass[11pt]{article}
+\input{style.tex}
+\hypersetup{pdftitle={Bank Run Early Warning System},pdfauthor={Prasha Gujrati}}
+\pagestyle{fancy}\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}
+\begin{document}
+{\Huge\bfseries\color{ink} Bank Run Early Warning System\par}
+\vspace{0.4em}
+{\large Finding US banks that may lose a large share of their deposits, and testing whether they could survive it\par}
+\vspace{0.6em}
+Prasha Gujrati, M.Sc. Data Science, Madras School of Economics\\
+30 December 2026
+
+\section{Summary}
+
+Silicon Valley Bank failed in March 2023, a day after customers withdrew \$42 billion. Its report for December 2022 already showed \$15.2 billion of hidden bond losses against \$15.5 billion of equity. I built a system that reads these public reports every quarter and gives a risk team two lists: banks likely to lose deposits, and banks that could not absorb a run.
+
+\begin{itemize}
+\item Reviewing 50 banks a quarter, the model found 64\% of large deposit losses in 15 test quarters. Ranking banks by uninsured deposits found 28\%.
+\item The model missed Silicon Valley Bank, ranking it 222nd of 938. It is good at spotting banks whose deposits have fallen sharply before, and weak on first-time losses.
+\item The stress test flagged 17 of 975 banks in December 2022, including Silicon Valley Bank. Across the test period it caught two of the five large banks that failed.
+\item XGBoost barely beat logistic regression (64\% against 62\%). A bank that needs a simple model could use logistic regression and lose very little.
+\item I locked a forecast for 31 December 2026 before any reports for that date were public. It can be scored when the FDIC publishes them.
+\end{itemize}
+
+I recommend using both lists. The model covers ordinary deposit losses, and the stress test covers some of the rare failures the model misses.
+
+\section{The problem}
+
+Banks lend out or invest most of the money customers deposit. If many customers want it back at once, the bank has to sell assets. When interest rates rise, older bonds lose value, but accounting rules let a bank keep bonds it plans to hold to maturity at their original cost. The loss appears only in a note to the accounts until the bank has to sell.
+
+Deposits above \$250,000 are not insured in the US, so those customers have the most reason to leave early. At Silicon Valley Bank, 94\% of domestic deposits were uninsured in December 2022 (86\% if foreign deposits are included in the total).
+
+\fig{0.8}{01_hidden_losses.png}{Unrealised loss on held-to-maturity bonds as a share of equity. Silicon Valley Bank's figure reached 98\% in its last report.}
+
+California's regulator reported that customers withdrew \$42 billion on 9 March 2023, about a quarter of the bank's deposits, and that the bank ended the day with a cash balance of minus \$958 million.\footnote{\href{https://dfpi.ca.gov/enf-s/silicon-valley-bank}{DFPI order of 10 March 2023} and \href{https://docs.house.gov/meetings/BA/BA20/20230517/115923/HHRG-118-BA20-Wstate-HewlettC-20230517.pdf}{testimony of Commissioner Hewlett, 17 May 2023}.}
+
+The project asks two questions each quarter. Which banks are most likely to lose 10\% or more of their deposits next quarter? And if a run came, how would each bank pay?
+
+\section{Data}
+
+\begin{tabular}{@{}p{4.6cm}p{11.2cm}@{}}
+\toprule
+Source & Used for \\
+\midrule
+\href{https://api.fdic.gov/banks/docs/}{FDIC BankFind API} & 299,409 quarterly bank reports over 55 quarters (March 2013 to September 2026), plus failures and mergers \\
+\href{https://fred.stlouisfed.org/}{FRED} & Interest rates, for background \\
+Indian banks' disclosures & Liquidity figures for June 2026 (section \ref{india}) \\
+\bottomrule
+\end{tabular}
+
+The study covers banks with more than \$1 billion in assets that mainly fund loans with deposits. That leaves 1,481 banks and 41,521 bank-quarters from March 2015. Of these, 38,776 have a known outcome.
+
+A large deposit loss means deposits fell by 10\% or more in one quarter, or the bank failed before its next report. I dropped quarters with a merger or a branch sale, because deposits then move for other reasons. Large losses are rare: 466 cases, or 1.2\% of bank-quarters, including six failures.
+
+\fig{0.85}{02_losses_over_time.png}{Large deposit losses each quarter, coloured by how the data was used.}
+
+\section{Method}
+
+\subsection{Warning signs}
+
+Each bank gets 19 warning signs from its own current and past reports (listed in the appendix). They cover who the depositors are, hidden and visible bond losses, cash, borrowing, profit, loan quality, size, and how deposits have moved over the past two years.
+
+\subsection{Splitting by time}
+
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Step & Outcomes observed & Bank-quarters & Large losses \\
+\midrule
+Train & June 2015 to December 2021 & 20,233 & 243 \\
+Tune & 2022 & 3,753 & 61 \\
+Test & March 2023 to September 2026 & 14,790 & 162 \\
+\bottomrule
+\end{tabular}
+
+I chose the model and its settings on 2022 alone. The main result uses a model trained on outcomes up to 2021, so it had seen nothing from the rate rises of 2022 or the 2023 crisis. A second version is retrained every quarter on everything known by then.
+
+\subsection{Models and rules}
+
+I compared logistic regression and XGBoost with three rules that need no training:
+
+\begin{itemize}
+\item Most uninsured deposits. This is the baseline.
+\item Most volatile deposits over the past two years.
+\item Uninsured deposits combined with bond losses. I designed this one knowing how Silicon Valley Bank failed, so its result there has the benefit of hindsight.
+\end{itemize}
+
+\subsection{Scoring}
+
+A risk team can review only so many banks, so the main score is the share of large losses that fall in the top 50 each quarter. The 95\% ranges come from resampling whole banks 500 times, because quarters from the same bank are not independent.
+
+\section{Results}
+
+\subsection{How many large losses each method found}
+
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Found in top 50 & 95\% range & Losses found (of 162) \\
+\midrule
+XGBoost, updated each quarter & 64.8\% & 55--72\% & 105 \\
+XGBoost & 64.2\% & 53--71\% & 104 \\
+Logistic regression & 62.3\% & 52--70\% & 101 \\
+Most volatile deposits & 41.4\% & 29--50\% & 67 \\
+Most uninsured deposits (baseline) & 27.8\% & 17--38\% & 45 \\
+Uninsured deposits + bond losses & 6.8\% & 3--11\% & 11 \\
+\bottomrule
+\end{tabular}
+
+XGBoost leads the baseline by 36 percentage points, with a 95\% range of 23 to 49. The gap between XGBoost and logistic regression is too small to matter.
+
+\fig{0.82}{03_test_capture.png}{Share of large deposit losses found by reviewing 50 banks a quarter.}
+\fig{0.8}{04_capture_curve.png}{The model's lead over the baseline holds for any number of banks reviewed, from 10 to 300.}
+
+In the crisis quarter itself, January to March 2023, the model found 35\% and the baseline 30\%, which is no clear difference. Its advantage comes from the quarters after it, where it found 69\% against 27\%.
+
+\subsection{Repeat losses and first-time losses}
+
+The model found 86\% of the 88 losses at banks that had suffered another large loss in the past two years. It found 38\% of the 74 losses at banks that had not. The baseline found 38\% and 16\%. Much of the model's strength is recognising banks whose deposits swing often, and some of those swings are routine business.
+
+\fig{0.72}{05_new_vs_repeat.png}{Share of large losses found in the top 50, by the bank's recent history.}
+
+\subsection{The banks that failed}
+
+The model did not put any of these four failed banks in its top 50 beforehand. The rule built with hindsight ranked three of them there, although it found only 7\% of all large losses. First Republic appears twice: it lost 41\% of its deposits in the first quarter of 2023 and failed in the next.
+
+\fig{0.8}{06_failed_bank_ranks.png}{Rank among all banks, using the last report before the loss or failure.}
+
+\subsection{Are the probabilities right?}
+
+They are close at the top. Banks in the riskiest tenth had an average predicted chance of 8.4\%, and 8.5\% of them had a large loss. Lower down, the model predicts slightly too much risk. Overall it predicted 1.3\% and 1.1\% happened.
+
+\fig{0.6}{07_calibration.png}{Predicted chance against what happened in the test quarters. Dots on the dashed line would be perfect.}
+
+\section{What drives the risk}
+
+The regression asks which warning signs go with later losses, holding the others fixed and comparing banks within the same quarter. After correcting for testing many signs at once, a bad quarter in the past two years mattered in all three periods. Holding more cash went with more losses in 2015--21 and 2022--23. One possible reason is that banks with unstable deposits keep extra cash.
+
+Uninsured deposits and hidden bond losses were not significant in any period. They were central to the 2023 failures, but there were too few failures to show up in an average across a thousand banks. All of these are associations and do not show what causes a loss.
+
+\fig{0.98}{08_regression.png}{Change in the chance of a large loss for a one standard deviation rise in each sign, with 95\% ranges. Blue marks results that remain significant after correction.}
+\fig{0.78}{09_shap.png}{The ten signs that move the XGBoost score most. The model relies mainly on how deposits have behaved before.}
+
+\section{Stress test}
+
+The stress test takes away 10\%, 20\% or 30\% of deposits at once. Each bank pays with cash first, then with bonds available for sale at market value, then with bonds held to maturity. Selling any of that last group forces the bank to recognise the hidden loss on all of them.
+
+The test assumes no borrowing. Real banks can borrow from the Federal Reserve and the Federal Home Loan Banks, so ``cannot pay without borrowing'' does not mean the bank would fail.
+
+\fig{0.95}{10_stress.png}{How banks would pay, as a share of all banks in the study.}
+
+In December 2021, 34\% of banks could not have paid out 30\% of deposits without borrowing. By December 2022 it was 56\%, and in September 2026 it was 68\%.
+
+\subsection{Silicon Valley Bank}
+
+Its cash covered 7\% of deposits. Bonds available for sale took it to about 22\%. Beyond that it had to sell bonds held to maturity, and equity would have dropped from 7.4\% of assets to 0.1\%. The withdrawals of 9 March 2023 were about a quarter of deposits.
+
+\fig{0.75}{11_svb_stress.png}{Silicon Valley Bank's equity after paying out a given share of deposits.}
+
+\subsection{Using it as a second list}
+
+The second list holds banks that would have to realise hidden losses in a 30\% run and be left with equity below 4\% of assets. It flagged 17 of 975 banks in December 2022, including Silicon Valley Bank, and eight in December 2023, including Republic Bank, which failed four months later. It missed Signature, First Republic and United Fidelity. I designed this test knowing the 2023 story, so its two hits are weaker evidence than the model's test results.
+
+\section{What a risk team gains}
+
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Reviewing 50 banks a quarter for 15 quarters & Model & Uninsured rule \\
+\midrule
+Reviews done & 750 & 750 \\
+Large losses found & 104 & 45 \\
+Found per quarter & 6.9 & 3.0 \\
+Reviews for each loss found & 7 & 17 \\
+\bottomrule
+\end{tabular}
+
+For the same work, the team finds about four more large losses each quarter. About six in seven banks on the list will not have a large loss, so each name is a reason to look closer. I have not put a money value on this, because that depends on what a team has at stake with each bank.
+
+\section{A forecast that can be checked}
+
+Backtests can be tuned to look good. To give this one a fair trial, I locked a forecast at 15:04 UTC on 30 December 2026. It covers 1,043 banks and uses their September 2026 reports. The outcome is deposits on 31 December 2026. The quarter was almost over by then, but the FDIC had published no reports for it.
+
+The model expects 8.7 large losses, 6.1 of them in its top 50. The list names banks that are open today, so I keep it private and publish only its SHA-256 fingerprint. Someone with the code and the public data could work out a similar list, but I do not want to circulate one. If the file is changed by even one character, the fingerprint will no longer match.
+
+{\small\ttfamily 34f81cec2763019286e24c3910e0901d\\718f2f7f758a7f530f8b0e5494e1f74c}
+
+The fingerprint proves the date only once it is posted somewhere with a public timestamp, such as GitHub, before the FDIC publishes its December data.
+
+\fig{0.72}{12_live_forecast.png}{The top 50 in the locked forecast, without names.}
+
+\section{Indian banks}\label{india}
+
+India does not publish quarterly reports in the detail the FDIC does, so the model cannot be run there. Indian banks do publish their high-quality liquid assets. I collected these for ten banks for June 2026 and asked what share of deposits they could cover.
+
+\fig{0.75}{13_india.png}{High-quality liquid assets as a share of total deposits.}
+
+All ten could cover a 10\% run, nine could cover 20\%, and none could cover 30\%. Their reported liquidity coverage ratios range from 115\% to 144\%, above the 100\% minimum. That ratio tests a set of assumed outflows over 30 days, which is milder than losing 30\% of all deposits.
+
+Digital banking can make runs faster. Since 1 April 2026 the Reserve Bank of India has made banks assume 2.5 percentage points more outflow on retail deposits with internet or mobile banking.\footnote{\href{https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12836&Mode=0}{RBI circular of 21 April 2025}.}
+
+These figures are approximate. Liquid assets are quarterly averages while deposits are for the last day, and some banks report as a group and others alone. Total deposits for Kotak, Punjab National Bank, IDFC First and IDBI come from secondary sources, Punjab National Bank's table was read from an image, and I assumed Bank of Baroda's figures were in crore. The banks were chosen by which disclosures I could find, so differences of a point or two should not be used to rank them. Sources are in \path{data/india/india_lcr.csv}.
+
+\section{Dashboard}
+
+The dashboard has three pages. Bank names are hidden unless the user turns them on. While they are hidden, the warning signs show only as high, middle or low, because exact ratios could be matched to a bank in the FDIC data.
+
+\fig{0.8}{dashboard_watchlist.png}{Watchlist: both lists, with filters for size and number of banks.}
+\fig{0.8}{dashboard_stress.png}{Stress test: move the slider to change the size of the run.}
+\fig{0.8}{dashboard_record.png}{Track record: how the model did in the test quarters.}
+
+\section{Limits}
+
+\begin{itemize}
+\item The lists show vulnerability. They do not say that any bank will fail.
+\item Reports come out weeks after each quarter ends, and a run can finish within days. The model cannot see one start.
+\item Only five banks in this size range failed between 2023 and November 2026. United Fidelity Bank failed on 27 November 2026, after the last published quarter, so it is not in the test results.
+\item The FDIC data is as it stands today. If a bank later corrected a report, the model saw the corrected figure.
+\item The stress test treats pledged bonds as sellable, which flatters banks. It ignores borrowing and tax relief on losses, which is harsh on them.
+\item I looked at the test results while checking the code and fixed two errors that had left out failed banks. The model and its settings were still chosen on 2022 alone.
+\item No banking expert has reviewed the work yet. A review form is in the \texttt{docs} folder.
+\end{itemize}
+
+\section{The project files}
+
+\begin{tabular}{@{}p{5.4cm}p{10.4cm}@{}}
+\toprule
+File & What it does \\
+\midrule
+\path{src/bankrun/config.py} & Every choice that affects the results \\
+\path{src/bankrun/download.py} & Downloads the FDIC and interest rate data \\
+\path{src/bankrun/features.py} & Builds the warning signs, the outcome and the time split \\
+\path{src/bankrun/models.py} & Rules, logistic regression and XGBoost \\
+\path{src/bankrun/evaluate.py} & Top-50 scores, 95\% ranges and calibration \\
+\path{src/bankrun/regression.py} & Regression by period \\
+\path{src/bankrun/stress.py} & Stress test \\
+\path{src/bankrun/live.py} & Locks the forecast and scores it later \\
+\path{src/bankrun/india.py} & Indian banks \\
+\path{src/bankrun/plots.py} & All 13 charts \\
+\path{app/dashboard.py} & Dashboard \\
+\path{scripts/run_all.py} & Rebuilds every result with one command \\
+\path{tests/test_bankrun.py} & 24 checks, including that no future data reaches the model \\
+\bottomrule
+\end{tabular}
+
+To rebuild everything:
+
+\begin{verbatim}
+pip install -r requirements.txt
+pip install -e .
+python scripts/run_all.py
+pytest
+streamlit run app/dashboard.py
+\end{verbatim}
+
+After the FDIC publishes the December 2026 reports, \texttt{python -m bankrun.live score} scores the locked forecast.
+
+\appendix
+\section{Warning signs}
+
+\begin{tabular}{@{}p{4cm}p{11.8cm}@{}}
+\toprule
+Group & Signs \\
+\midrule
+Depositors & Uninsured share, brokered share, non-interest share \\
+Bond losses & Hidden loss / equity, loss on bonds for sale / equity \\
+Cash and funding & Cash / assets, cash and bonds for sale / uninsured deposits, loans / deposits, home loan bank borrowing / assets, cost of funding \\
+Strength & Leverage ratio, quarterly return on assets, non-current loan share, size \\
+Deposit history & Growth last quarter, growth last year, volatility over two years, worst quarter in two years, growth in the same quarter last year \\
+\bottomrule
+\end{tabular}
+
+\section{Model settings and other scores}
+
+XGBoost used 150 trees of depth 3 with a learning rate of 0.05. On 2022 it had an average precision of 0.199, against 0.187 for the best logistic regression ($C=1$). I tried six XGBoost settings and five logistic regression settings.
+
+On the test quarters, XGBoost had an average precision of 0.243 and an AUC of 0.927 (95\% range 0.903 to 0.947). The baseline's AUC was 0.570. The Brier score was 0.0093, against 0.0108 for giving every bank the average rate.
+\end{document}

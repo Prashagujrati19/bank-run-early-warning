@@ -1,0 +1,17 @@
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{XCharter}[Extension=.otf,UprightFont=*-Roman,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\usepackage{graphicx,booktabs,array,longtable,xcolor,titlesec,caption,enumitem,parskip,float,fancyhdr,microtype}
+\definecolor{ink}{HTML}{0E3D7E}
+\usepackage[colorlinks=true,urlcolor=ink,linkcolor=ink]{hyperref}
+\usepackage{xurl}
+\graphicspath{{../results/figures/}}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.4em}
+\titlespacing*{\subsection}{0pt}{1em}{0.2em}
+\captionsetup{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false}
+\setlist{itemsep=0.25em,topsep=0.2em,leftmargin=1.4em}
+\raggedbottom
+\emergencystretch=2em
+\newcommand{\fig}[3]{\begin{figure}[H]\centering\includegraphics[width=#1\linewidth]{#2}\caption{#3}\end{figure}}
