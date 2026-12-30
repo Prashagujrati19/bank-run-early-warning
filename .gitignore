@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+# Names of current banks: never publish
+private/
+# Rebuilt by the code
+data/raw/
+data/processed/
