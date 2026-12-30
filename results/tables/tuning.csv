@@ -1,0 +1,12 @@
+model,params,valid_ap
+logit,{'C': 0.003},0.17783460765969697
+logit,{'C': 0.01},0.1871030900284835
+logit,{'C': 0.03},0.18693331467848842
+logit,{'C': 0.1},0.1867862946705705
+logit,{'C': 1.0},0.18722195036090303
+xgb,"{'n_estimators': 150, 'learning_rate': 0.05, 'max_depth': 2}",0.1941308844182853
+xgb,"{'n_estimators': 150, 'learning_rate': 0.05, 'max_depth': 3}",0.1988128454642839
+xgb,"{'n_estimators': 150, 'learning_rate': 0.05, 'max_depth': 4}",0.19256062486810954
+xgb,"{'n_estimators': 400, 'learning_rate': 0.03, 'max_depth': 2}",0.19045104200334162
+xgb,"{'n_estimators': 400, 'learning_rate': 0.03, 'max_depth': 3}",0.19575634289542865
+xgb,"{'n_estimators': 400, 'learning_rate': 0.03, 'max_depth': 4}",0.1876715913006991
