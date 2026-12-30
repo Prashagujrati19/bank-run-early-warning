@@ -1,0 +1,61 @@
+{
+  "panel_rows": 41521,
+  "panel_banks": 1481,
+  "labelled": 38776,
+  "large_losses": 466,
+  "base_rate": 0.012017742933773468,
+  "split": {
+    "train": {
+      "rows": 20233,
+      "losses": 243
+    },
+    "valid": {
+      "rows": 3753,
+      "losses": 61
+    },
+    "test": {
+      "rows": 14790,
+      "losses": 162
+    }
+  },
+  "test_quarters": 15,
+  "best_params": {
+    "logit": {
+      "C": 1.0
+    },
+    "xgb": {
+      "n_estimators": 150,
+      "learning_rate": 0.05,
+      "max_depth": 3
+    }
+  },
+  "chosen_on_2022": "xgb",
+  "calibration": {
+    "frozen": {
+      "mean_predicted": 0.013354520721571056,
+      "observed_rate": 0.010953346855983773,
+      "ece": 0.0024158593799170664,
+      "brier": 0.009334579870862338,
+      "brier_base_rate": 0.010833371048636282
+    },
+    "rolling": {
+      "mean_predicted": 0.012242158713761246,
+      "observed_rate": 0.010953346855983773,
+      "ece": 0.0019072511921963578,
+      "brier": 0.009249682593864715,
+      "brier_base_rate": 0.010833371048636282
+    }
+  },
+  "live": {
+    "sha256_of_private_list": "34f81cec2763019286e24c3910e0901d718f2f7f758a7f530f8b0e5494e1f74c",
+    "locked_at_utc": "2026-12-30T15:04:26+00:00",
+    "data_quarter": "2026-09-30",
+    "target_quarter": "2026-12-31",
+    "reports_public_for_target_when_locked": 0,
+    "model": "xgb {'n_estimators': 150, 'learning_rate': 0.05, 'max_depth': 3}",
+    "banks": 1043,
+    "expected_large_losses": 8.7,
+    "expected_in_top_50": 6.1
+  },
+  "latest_banks": 1043
+}

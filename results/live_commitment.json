@@ -1,0 +1,12 @@
+{
+  "sha256_of_private_list": "34f81cec2763019286e24c3910e0901d718f2f7f758a7f530f8b0e5494e1f74c",
+  "locked_at_utc": "2026-12-30T15:04:26+00:00",
+  "data_quarter": "2026-09-30",
+  "target_quarter": "2026-12-31",
+  "reports_public_for_target_when_locked": 0,
+  "model": "xgb {'n_estimators': 150, 'learning_rate': 0.05, 'max_depth': 3}",
+  "banks": 1043,
+  "expected_large_losses": 8.7,
+  "expected_in_top_50": 6.1,
+  "scoring_rule": "Large loss = deposits down 10% or more, or failure, by the target quarter. Banks with a merger or branch sale in the quarter are dropped. Score = large losses in the top 50, against ranking by uninsured share."
+}
