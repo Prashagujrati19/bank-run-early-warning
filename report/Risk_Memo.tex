@@ -1,0 +1,74 @@
+\documentclass[11pt]{article}
+\input{style.tex}
+\hypersetup{pdftitle={Memo: quarterly deposit-risk review},pdfauthor={Prasha Gujrati}}
+\pagestyle{empty}
+\titlespacing*{\section}{0pt}{1em}{0.2em}
+\begin{document}
+{\LARGE\bfseries\color{ink} Memo\par}
+\vspace{0.3em}
+\begin{tabular}{@{}ll@{}}
+To: & Chief Risk Officer \\
+From: & Prasha Gujrati \\
+Date: & 30 December 2026 \\
+Subject: & A quarterly review of banks that could lose deposits \\
+\end{tabular}
+
+\vspace{0.4em}\hrule
+
+\section*{Recommendation}
+
+Run a two-quarter trial of a quarterly review based on two lists: the 50 banks most likely to lose 10\% or more of their deposits, and the banks that would be left with thin equity after a 30\% run. Do not cut a limit on the strength of a list alone. Use it to decide which banks your analysts look at first.
+
+\section*{Why}
+
+Teams often watch uninsured deposits. In 15 test quarters from 2023 to September 2026, ranking US banks that way and reviewing the top 50 would have found 28\% of large deposit losses. The model found 64\% with the same number of reviews. That is about seven losses found a quarter instead of three.
+
+\includegraphics[width=0.78\linewidth]{03_test_capture.png}
+
+The model was trained on outcomes up to 2021 and tested on later quarters. Its lead over the uninsured rule is 36 percentage points, with a 95\% range of 23 to 49.
+
+\section*{Why one list is not enough}
+
+The model ranked Silicon Valley Bank 222nd of 938 in December 2022. It learns from past deposit swings, and that bank had little history of them. It found 86\% of losses at banks with another large loss in the past two years and 38\% of first-time losses.
+
+The stress test asks what each bank would have to sell in a run. It flagged 17 of 975 banks in December 2022, and Silicon Valley Bank was one of them. It caught two of the five large banks that failed between 2023 and November 2026. Three failures got past it, and I designed it knowing how the 2023 failures happened, so I would expect it to do no better in future.
+
+\newpage
+
+\section*{What the lists say now}
+
+The figures are from reports for 30 September 2026 and cover 1,043 banks over \$1 billion.
+
+\begin{itemize}
+\item The model expects about nine large deposit losses in the last quarter of 2026, six of them in its top 50.
+\item Five banks would be left with thin equity after a 30\% run.
+\item 68\% of banks could not pay out 30\% of deposits without borrowing, up from 56\% in December 2022.
+\end{itemize}
+
+Bank names are in a private file. They should not be circulated, because a leaked list of vulnerable banks could itself start withdrawals.
+
+\section*{What it would take}
+
+\begin{itemize}
+\item The data is public and free. One command rebuilds the lists each quarter.
+\item Analysts would review 50 banks plus the short stress list. About six in seven of the 50 will turn out to have no large loss.
+\item Logistic regression found 62\%, almost as much as the chosen model. If model approval is easier with a simpler method, use it.
+\end{itemize}
+
+\section*{Risks}
+
+\begin{itemize}
+\item Reports arrive weeks after the quarter ends. The lists cannot detect a run that starts and finishes within days, so they do not replace daily monitoring.
+\item In the crisis quarter itself, January to March 2023, the model was no clear improvement on the uninsured rule (35\% against 30\%).
+\item The stress test ignores borrowing from the Federal Reserve and Federal Home Loan Banks. A bank on that list may have credit lines ready.
+\item No outside expert has reviewed the method yet.
+\end{itemize}
+
+\section*{How to judge the trial}
+
+A forecast for 31 December 2026 was locked before any reports for that date were public. When the FDIC publishes them, compare the number of large losses in the model's top 50 with the number in the top 50 by uninsured deposits. Do the same for the first quarter of 2027. Two quarters will show whether the process works for your team, though they are too few to prove the model's accuracy.
+
+\section*{Decision needed}
+
+Approve the two-quarter trial and name one analyst to own the reviews.
+\end{document}
